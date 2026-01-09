@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>رقيه - نافذة الكاميرا</title>
+  <style>
+    :root{
+      --bg:#0b0b0b;
+      --panel:#141414;
+      --border:#2b2b2b;
+      --text:#ffffff;
+      --muted:#a7a7a7;
+      --btn:#f4f4f4;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 50% -10%, #1a1a1a 0%, var(--bg) 55%);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+    }
+    .wrap{width:min(900px, 100%);}
+    .camera{
+      background: linear-gradient(180deg, #161616 0%, #101010 100%);
+      border:1px solid var(--border);
+      border-radius:22px;
+      box-shadow: 0 14px 40px rgba(0,0,0,.45);
+      overflow:hidden;
+      position:relative;
+      padding:16px;
+    }
+    .top-bump{
+      position:absolute;
+      top:10px; left:18px;
+      width:64px; height:18px;
+      border-radius:999px;
+      background:#2a2a2a;
+      border:1px solid #3a3a3a;
+    }
+    .badge{
+      position:absolute;
+      top:12px; right:14px;
+      font-size:12px;
+      color:#cfcfcf;
+      background:#1f1f1f;
+      border:1px solid #333;
+      padding:6px 10px;
+      border-radius:999px;
+    }
+    .viewfinder{
+      width:100%;
+      aspect-ratio: 4 / 3;
+      border-radius:18px;
+      background:#000;
+      border:1px solid #3a3a3a;
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+    .viewfinder img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:none;
+      transform: scale(1.02);
+    }
+    .hint{
+      position:absolute;
+      inset:0;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:22px;
+      color:var(--muted);
+      gap:10px;
+      line-height:1.7;
+    }
+    .hint strong{color:#eaeaea}
+    .flash{
+      position:absolute; inset:0;
+      background:#fff; opacity:0;
+      pointer-events:none;
+    }
+    .btnRow{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+    .btn{
+      border:1px solid #3a3a3a;
+      background:#1a1a1a;
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      font-size:14px;
+      user-select:none;
+      transition: transform .05s ease, background .2s ease, border-color .2s ease;
+    }
+    .btn:hover{background:#202020; border-color:#4a4a4a}
+    .btn:active{transform: translateY(1px)}
+    .btnPrimary{
+      background:var(--btn);
+      color:#0b0b0b;
+      border-color:var(--btn);
+      font-weight:800;
+    }
+    .btnPrimary:hover{background:#ffffff}
+    .meta{
+      margin-top:10px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .meter{
+      display:flex; gap:8px; align-items:center;
+      background:#121212;
+      border:1px solid #2c2c2c;
+      padding:8px 10px;
+      border-radius:14px;
+    }
+    .small{
+      color:#8c8c8c;
+      font-size:12px;
+      line-height:1.6;
+      margin-top:10px;
+    }
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:12px;
+      background:#101010;
+      border:1px solid #2b2b2b;
+      padding:2px 6px;
+      border-radius:8px;
+      color:#d0d0d0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="camera" aria-label="واجهة الكاميرا">
+      <div class="top-bump"></div>
+      <div class="badge" id="badge">رقيه</div>
+
+      <div class="viewfinder">
+        <div class="hint" id="hint">
+          <div style="font-size:40px">📷</div>
+          <strong>ماكو صور مضافة بعد</strong>
+          <div>
+            حطي صورك داخل مجلد <span class="kbd">images</span>،
+            وبعدها عدّلي قائمة الصور داخل ملف <span class="kbd">index.html</span>.
+          </div>
+        </div>
+
+        <img id="img" alt="الصورة الحالية" />
+        <div class="flash" id="flash"></div>
+      </div>
+
+      <div class="btnRow">
+        <!-- زر في أعلى الكاميرا (طلبك) -->
+        <button class="btn btnPrimary" id="nextBtn" title="Space / Enter">⬆️ تبديل للصورة التالية</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" id="prevBtn" title="ArrowLeft">⬅️ السابق</button>
+          <button class="btn" id="randBtn">🔀 عشوائي</button>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="meter">
+          <span id="countText">0 صور</span>
+          <span style="opacity:.5">•</span>
+          <span id="posText">—</span>
+        </div>
+        <div>اختصارات: <span class="kbd">←</span> <span class="kbd">→</span> و <span class="kbd">Space</span></div>
+      </div>
+
+      <div class="small">
+        ✅ هذا الموقع يعرض <b>صور مرفوعة مسبقاً على نفس الموقع</b> (داخل مجلد images).<br/>
+        إذا رفعتِه على استضافة (GitHub Pages / Netlify)، أي شخص يفتح الرابط راح يشوف الصور جاهزة.
+      </div>
+    </div>
+  </div>
+
+<script>
+  // 1) ضيفي صورك داخل مجلد images
+  // 2) اكتبي أسماء الملفات هنا بالترتيب اللي تريدينه:
+  const IMAGES = [
+    "images/1.jpg",
+    "images/2.jpg",
+    "images/3.png",
+    "images/4.jpg",
+    "images/5.jpg",
+    "images/6.jpg",
+    "images/7.jpg",
+    "images/8.jpg",
+    "images/9.jpg",
+    "images/10.jpg"
+  ];
+
+  const img = document.getElementById("img");
+  const hint = document.getElementById("hint");
+  const flash = document.getElementById("flash");
+  const countText = document.getElementById("countText");
+  const posText = document.getElementById("posText");
+
+  const nextBtn = document.getElementById("nextBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const randBtn = document.getElementById("randBtn");
+
+  let index = 0;
+
+  function flashOnce(){
+    flash.style.transition = "none";
+    flash.style.opacity = "0.9";
+    requestAnimationFrame(() => {
+      flash.style.transition = "opacity 260ms ease";
+      flash.style.opacity = "0";
+    });
+  }
+
+  function updateMeta(){
+    countText.textContent = `${IMAGES.length} صور`;
+    posText.textContent = IMAGES.length ? `الصورة ${index+1} / ${IMAGES.length}` : "—";
+  }
+
+  function show(i, doFlash=false){
+    if(!IMAGES.length){
+      img.style.display = "none";
+      hint.style.display = "flex";
+      updateMeta();
+      return;
+    }
+    index = (i + IMAGES.length) % IMAGES.length;
+    img.src = IMAGES[index];
+    img.style.display = "block";
+    hint.style.display = "none";
+    updateMeta();
+    if(doFlash) flashOnce();
+  }
+
+  // Buttons
+  nextBtn.addEventListener("click", () => show(index+1, true));
+  prevBtn.addEventListener("click", () => show(index-1));
+  randBtn.addEventListener("click", () => {
+    if(IMAGES.length < 2) return;
+    show(Math.floor(Math.random()*IMAGES.length), true);
+  });
+
+  // Keyboard
+  window.addEventListener("keydown", (e) => {
+    if(e.key === "ArrowRight") show(index+1);
+    if(e.key === "ArrowLeft") show(index-1);
+    if(e.key === " " || e.key === "Enter"){
+      e.preventDefault();
+      if(IMAGES.length) show(index+1, true);
+    }
+  });
+
+  // Start
+  show(0);
+</script>
+</body>
+</html>
